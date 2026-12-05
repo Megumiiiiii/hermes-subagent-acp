@@ -10,24 +10,28 @@ Under Google's **December 1 Antigravity Additional Terms of Service (Section 6)*
 
 `hermes-subagent-acp` keeps `agy` unmodified, lets `agy` run its own agent loop with its own built-in tools, never touches OAuth credentials, and exposes a single clean tool (`agy_delegate`) to Hermes.
 
-## Non-blocking UX with Hermes `delegate_task`
+## Safety default
 
-When Hermes's main agent spawns a cheap built-in subagent (`delegate_task`) and that subagent calls `agy_delegate`:
-- Your main Hermes chat stays **non-blocking** (you can keep chatting without waiting).
-- UIs like [icyteru](https://github.com/Megumiiiiii/icyteru) render the native `SubagentGroup` progress card automatically.
-- `agy_delegate` defaults to `read_only=true`, blocking mutating `session/request_permission` requests during audits.
+`agy_delegate` defaults to `read_only=true`, blocking mutating `session/request_permission` requests during audits.
 
 ## Installation
 
 1. Make sure `agy` is installed and signed in (`agy --version`).
-2. Clone this repo into your Hermes plugins directory:
+2. Install the plugin:
+
    ```bash
-   git clone https://github.com/Megumiiiiii/hermes-subagent-acp ~/.hermes/plugins/hermes-subagent-acp
+   hermes plugins install Megumiiiiii/hermes-subagent-acp
    ```
-3. Enable the plugin:
+
+   Hermes marks this as an unreviewed community source. If its install-time security scanner blocks the plugin (it spawns `agy` as a subprocess, which the scanner flags), re-run with `--force`.
+
+3. Enable it:
+
    ```bash
    hermes plugins enable hermes-subagent-acp
    ```
+
+To install for a different profile, add `-p <profile>` to both commands.
 
 ## Configuration (Optional)
 
