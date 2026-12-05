@@ -33,6 +33,29 @@ Under Google's **December 1 Antigravity Additional Terms of Service (Section 6)*
 
 To install for a different profile, add `-p <profile>` to both commands.
 
+## Permissions & disclosure
+
+Read this before enabling it on a machine that holds anything you care about.
+
+**What runs.** The plugin starts the official `agy` CLI as a subprocess over ACP — one process per
+delegation, terminated when the turn ends (SIGTERM, then SIGKILL after 5 s). It does not patch,
+wrap or proxy `agy`; it talks to the documented ACP interface.
+
+**What `agy` can reach.** Your task text and `cwd` are handed to `agy`, which then runs **its own
+agent loop with its own built-in tools**. It can read files under `cwd`. `read_only=true` (the
+default) denies mutating `session/request_permission` requests using a heuristic, but it is **not a
+sandbox** and it does not prevent reads. Point `cwd` at a directory you are comfortable exposing.
+
+**Quota.** Every delegation uses the Antigravity / Gemini entitlement of whichever account `agy` is
+signed in to. The plugin makes no network calls of its own and never reads, copies or forwards
+`agy` credentials — it only launches the CLI that is already signed in.
+
+**Data left behind.** `agy` keeps its own conversation records in its data directory
+(`~/.gemini/antigravity-cli` by default). This plugin does not write there and does not clean it up.
+
+**Failure modes.** If `agy` is missing or not signed in, the tool returns a clear error instead of
+hanging. Long runs are bounded by `HERMES_SUBAGENT_ACP_TIMEOUT` (default 300 s).
+
 ## Configuration (Optional)
 
 | Environment Variable | Default | Description |

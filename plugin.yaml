@@ -1,8 +1,23 @@
 name: hermes-subagent-acp
 version: "0.1.0"
-description: Delegate codebase audits, reviews, and deep checks to the official Google Antigravity (agy) harness over ACP.
+manifest_version: 2
+description: Delegate codebase audits, reviews and deep checks to the official Google Antigravity (agy) harness over ACP.
 author: megumii
 license: MIT
+homepage: https://github.com/Megumiiiiii/hermes-subagent-acp
+requires_hermes: ">=0.23.0"
+platforms:
+  - linux
+  - macos
+tags:
+  - tool
+  - google
+  - antigravity
+  - gemini
+  - acp
+  - audit
+  - review
+  - subagent
 provides_tools:
   - agy_delegate
 optional_env:
@@ -13,4 +28,4 @@ optional_env:
 external_dependencies:
   - name: agy
     check: "agy --version"
-    install: "Install the Antigravity CLI and sign in by running `agy` once"
+    install: "Install the Antigravity CLI (https://antigravity.google/docs/cli/install) and sign in by running `agy` once"
