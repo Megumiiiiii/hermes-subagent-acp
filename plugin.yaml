@@ -25,6 +25,7 @@ optional_env:
   - HERMES_SUBAGENT_ACP_MODEL
   - HERMES_SUBAGENT_ACP_CWD
   - HERMES_SUBAGENT_ACP_TIMEOUT
+  - HERMES_SUBAGENT_ACP_AUTO_DELEGATE
 external_dependencies:
   - name: agy
     check: "agy --version"

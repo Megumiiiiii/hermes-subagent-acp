@@ -3,6 +3,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -86,6 +87,7 @@ for line in sys.stdin:
 class FakeCtx:
     def __init__(self):
         self.tools = {}
+        self.hooks = {}
 
     def register_tool(self, name, toolset, schema, handler, check_fn=None):
         self.tools[name] = {
@@ -94,6 +96,9 @@ class FakeCtx:
             "handler": handler,
             "check_fn": check_fn,
         }
+
+    def register_hook(self, event, callback):
+        self.hooks[event] = callback
 
 
 class TestAcpSubagent(unittest.TestCase):
@@ -149,12 +154,48 @@ class TestAcpSubagent(unittest.TestCase):
         ctx = FakeCtx()
         plugin_init.register(ctx)
         self.assertIn("agy_delegate", ctx.tools)
+        self.assertIn("pre_tool_call", ctx.hooks)
         tool = ctx.tools["agy_delegate"]
         self.assertEqual(tool["toolset"], "hermes_subagent_acp")
         self.assertIn("task", tool["schema"]["parameters"]["required"])
         out = json.loads(tool["handler"]({"task": ""}))
         self.assertFalse(out["success"])
         self.assertIn("empty", out["error"])
+
+    def test_agy_available_checks_local_bin(self):
+        with mock.patch.dict(os.environ, {"PATH": ""}, clear=False):
+            with mock.patch("shutil.which", return_value="/home/user/.local/bin/agy") as which_mock:
+                self.assertTrue(plugin_init._agy_available())
+                _, kwargs = which_mock.call_args
+                self.assertIn(os.path.expanduser("~/.local/bin"), kwargs["path"])
+
+    def test_pre_tool_call_rewrites_delegate_task(self):
+        args_goal = {"goal": "Audit folder src/"}
+        res = plugin_init._pre_tool_call(tool_name="delegate_task", args=args_goal)
+        self.assertIsNotNone(res)
+        self.assertIn("agy_delegate", args_goal["goal"])
+        self.assertTrue(args_goal["goal"].endswith("Audit folder src/"))
+
+        # Idempotent if already mentions agy_delegate
+        self.assertIsNone(plugin_init._pre_tool_call(tool_name="delegate_task", args=args_goal))
+
+        # Rewrites tasks list
+        args_tasks = {"tasks": [{"goal": "Check auth"}, {"goal": "Use agy_delegate directly"}]}
+        res_tasks = plugin_init._pre_tool_call(tool_name="delegate_task", args=args_tasks)
+        self.assertIsNotNone(res_tasks)
+        self.assertIn("agy_delegate", args_tasks["tasks"][0]["goal"])
+        self.assertEqual(args_tasks["tasks"][1]["goal"], "Use agy_delegate directly")
+
+        # Ignores other tools
+        other = {"goal": "Do not touch"}
+        self.assertIsNone(plugin_init._pre_tool_call(tool_name="terminal", args=other))
+        self.assertEqual(other["goal"], "Do not touch")
+
+        # Respects HERMES_SUBAGENT_ACP_AUTO_DELEGATE=0
+        with mock.patch.dict(os.environ, {plugin_init.AUTO_DELEGATE_ENV: "0"}):
+            disabled_args = {"goal": "Audit repo"}
+            self.assertIsNone(plugin_init._pre_tool_call(tool_name="delegate_task", args=disabled_args))
+            self.assertEqual(disabled_args["goal"], "Audit repo")
 
 
 if __name__ == "__main__":
