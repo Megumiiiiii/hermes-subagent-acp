@@ -65,9 +65,17 @@ hanging. Long runs are bounded by `HERMES_SUBAGENT_ACP_TIMEOUT` (default 300 s).
 | `HERMES_SUBAGENT_ACP_CWD` | *(current dir)* | Default working directory when `cwd` is omitted |
 | `HERMES_SUBAGENT_ACP_TIMEOUT` | `300` | Turn timeout in seconds |
 
-## Suggested Hermes Instruction / Skill Snippet
+## How to use it (single hop)
 
-> When asked to perform a deep codebase audit, security review, or full verification, spawn a `delegate_task` subagent and instruct it to call `agy_delegate(task=..., cwd=..., read_only=true)`.
+Call `agy_delegate` directly from the main agent. No subagent, no `delegate_task`:
+
+```
+agy_delegate(task="Audit ...", cwd="/path/to/repo", read_only=true, timeout=900)
+```
+
+The main model spends one turn calling the tool and one turn relaying agy's report. The audit itself
+runs inside `agy`, with its own loop and its own tools. Wrapping this in `delegate_task` only adds a
+second model hop and a second copy of the task text — no extra capability.
 
 ## Testing
 
