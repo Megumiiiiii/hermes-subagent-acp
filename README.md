@@ -65,17 +65,26 @@ hanging. Long runs are bounded by `HERMES_SUBAGENT_ACP_TIMEOUT` (default 300 s).
 | `HERMES_SUBAGENT_ACP_CWD` | *(current dir)* | Default working directory when `cwd` is omitted |
 | `HERMES_SUBAGENT_ACP_TIMEOUT` | `300` | Turn timeout in seconds |
 
-## How to use it (single hop)
+## Usage (subagent, non-blocking)
 
-Call `agy_delegate` directly from the main agent. No subagent, no `delegate_task`:
+1. The main agent spawns **one** subagent with `delegate_task` and hands it the audit brief.
+2. The subagent calls `agy_delegate` **directly, once**, then relays agy's report.
+   `agy_delegate` is a normal, non-deferred tool: **do not** route the child through
+   `tool_search` / `tool_describe` first — that wastes a turn and can make the child conclude
+   the tool is missing.
+3. The main chat is free the moment the subagent is dispatched, so you can keep chatting or
+   steer the run while agy works.
 
-```
-agy_delegate(task="Audit ...", cwd="/path/to/repo", read_only=true, timeout=900)
-```
+What this shape buys you:
 
-The main model spends one turn calling the tool and one turn relaying agy's report. The audit itself
-runs inside `agy`, with its own loop and its own tools. Wrapping this in `delegate_task` only adds a
-second model hop and a second copy of the task text — no extra capability.
+- **Non-blocking main chat** — the audit runs in the child, not in your conversation turn.
+- **Progress you can watch** — clients that render subagent groups show the child's activity
+  (tool calls, duration) while it runs.
+- **Cheap** — the chat model is used for exactly two things: dispatching the child and relaying
+  what agy found. Every step of the audit itself happens inside agy.
+
+Do not replace this with a direct `agy_delegate` call from the main agent: that serialises the
+audit into your chat turn and blocks steering until it finishes.
 
 ## Testing
 
