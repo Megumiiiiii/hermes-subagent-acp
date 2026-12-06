@@ -12,7 +12,10 @@ Under Google's **December 1 Antigravity Additional Terms of Service (Section 6)*
 
 ## Safety default
 
-`agy_delegate` defaults to `read_only=true`, blocking mutating `session/request_permission` requests during audits.
+`agy_delegate` defaults to `read_only=true`. It allows reads **and** read-only shell work
+(`ls`, `find`, `grep`, `wc`, `git log`), so audits can actually inspect a repo, while file
+mutations and destructive commands (`rm -rf`, `mkfs`, `dd of=`, `sudo`, `git push`,
+`git reset --hard`, `npm install`, `… | sh`) are refused.
 
 ## Installation
 
@@ -42,9 +45,10 @@ delegation, terminated when the turn ends (SIGTERM, then SIGKILL after 5 s). It 
 wrap or proxy `agy`; it talks to the documented ACP interface.
 
 **What `agy` can reach.** Your task text and `cwd` are handed to `agy`, which then runs **its own
-agent loop with its own built-in tools**. It can read files under `cwd`. `read_only=true` (the
-default) denies mutating `session/request_permission` requests using a heuristic, but it is **not a
-sandbox** and it does not prevent reads. Point `cwd` at a directory you are comfortable exposing.
+agent loop with its own built-in tools**. Under `read_only=true` (the default) it may read files and
+run read-only shell commands under `cwd`; the plugin refuses file mutations and a list of destructive
+commands by substring match. That is a guard, **not a sandbox** — a command crafted to look harmless
+can still slip through, so point `cwd` at a directory you are comfortable exposing.
 
 **Quota.** Every delegation uses the Antigravity / Gemini entitlement of whichever account `agy` is
 signed in to. The plugin makes no network calls of its own and never reads, copies or forwards
