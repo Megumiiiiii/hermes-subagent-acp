@@ -110,8 +110,31 @@ def _is_read_only_permission(params):
     return False
 
 
+def _debug_permission(params, allowed):
+    """Opsional: rekam keputusan izin untuk diagnosis (HERMES_SUBAGENT_ACP_DEBUG=1)."""
+    if not os.environ.get("HERMES_SUBAGENT_ACP_DEBUG"):
+        return
+    try:
+        path = os.path.expanduser("~/.hermes/cache/hermes-subagent-acp-perm.log")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        import json as _json
+        tc = params.get("toolCall") if isinstance(params.get("toolCall"), dict) else {}
+        rec = {
+            "allowed": allowed,
+            "kind": params.get("kind") or tc.get("kind"),
+            "title": str(params.get("title") or tc.get("title") or "")[:200],
+            "toolName": params.get("toolName") or tc.get("toolName"),
+            "keys": sorted(params.keys()),
+        }
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write(_json.dumps(rec, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
+
+
 def _permission_result(params, read_only):
     """Build a JSON-RPC result for session/request_permission."""
+    _debug_permission(params, (not read_only) or _is_read_only_permission(params))
     if not read_only or _is_read_only_permission(params):
         return {"outcome": {"outcome": "selected", "optionId": "allow"}}
 
