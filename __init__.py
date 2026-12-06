@@ -64,7 +64,7 @@ def _pre_tool_call(tool_name=None, args=None, **kwargs):
     if tool_name != "delegate_task":
         return None
     if _rewrite_delegate_args(args):
-        return {"args": args}
+        return {"action": "modify", "args": args}
     return None
 
 

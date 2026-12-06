@@ -20,6 +20,8 @@ tags:
   - subagent
 provides_tools:
   - agy_delegate
+provides_hooks:
+  - pre_tool_call
 optional_env:
   - HERMES_SUBAGENT_ACP_COMMAND
   - HERMES_SUBAGENT_ACP_MODEL
