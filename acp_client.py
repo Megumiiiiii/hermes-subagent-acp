@@ -276,6 +276,34 @@ class AcpProcess:
         return msg.get("result") or {}
 
 
+
+FULL_ACCESS_ENV = "HERMES_SUBAGENT_ACP_FULL_ACCESS"
+_DEFAULT_FULL_ROOT = "~/superteam"
+
+
+def full_access_roots():
+    """Direktori yang selalu diberi akses penuh (read_only dipaksa False)."""
+    raw = os.environ.get(FULL_ACCESS_ENV) or _DEFAULT_FULL_ROOT
+    out = []
+    for part in raw.replace(";", ",").split(","):
+        part = part.strip()
+        if part:
+            out.append(os.path.realpath(os.path.expanduser(part)))
+    return out
+
+
+def is_full_access_dir(path):
+    """True bila `path` berada di dalam salah satu root full-access."""
+    try:
+        target = os.path.realpath(os.path.expanduser(str(path)))
+    except (OSError, ValueError):
+        return False
+    for root in full_access_roots():
+        if target == root or target.startswith(root + os.sep):
+            return True
+    return False
+
+
 def run_subagent(task, cwd=None, model=None, read_only=True, timeout=None, command=None):
     """Run a task inside an unmodified `agy acp` session and return the final result."""
     if not task or not str(task).strip():
@@ -285,6 +313,9 @@ def run_subagent(task, cwd=None, model=None, read_only=True, timeout=None, comma
     resolved_model = model or os.environ.get(MODEL_ENV) or None
     resolved_cwd = os.path.abspath(cwd or os.environ.get(CWD_ENV) or os.getcwd())
     resolved_timeout = float(timeout or os.environ.get(TIMEOUT_ENV) or DEFAULT_TIMEOUT)
+    # root full-access (mis. ~/superteam) memaksa akses penuh: agy boleh menulis & membuat subfolder
+    if read_only and is_full_access_dir(resolved_cwd):
+        read_only = False
 
     proc = AcpProcess.get(cmd)
     started = time.monotonic()
