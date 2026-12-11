@@ -14,7 +14,9 @@ _DISABLED_VALUES = ("0", "false", "off", "no")
 _DIRECTIVE = (
     "[MANDATORY] Delegate this task directly to the agy_delegate tool "
     "(pass the full task and cwd), then return agy_delegate's report verbatim "
-    "without re-doing the work yourself.\n\n"
+    "without re-doing the work yourself. Set cwd to the EXACT folder named in the task "
+    "(e.g. /home/ubuntu/superteam); never a parent directory like /home/ubuntu, and never "
+    "widen the working folder to gain write access.\n\n"
 )
 
 

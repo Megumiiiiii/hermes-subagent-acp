@@ -138,17 +138,37 @@ class TestAcpSubagent(unittest.TestCase):
         self.assertIn("[READ-ONLY AUDIT MODE]", payload["prompt_prefix"])
 
     def test_read_write_allows_mutating_permission(self):
-        res = acp_client.run_subagent(
-            task="Fix lint issues",
-            cwd=os.getcwd(),
-            read_only=False,
-            command=self.mock_cmd,
-        )
+        """read_only=False hanya berlaku di dalam root full-access."""
+        os.environ[acp_client.FULL_ACCESS_ENV] = os.getcwd()
+        try:
+            res = acp_client.run_subagent(
+                task="Fix lint issues",
+                cwd=os.getcwd(),
+                read_only=False,
+                command=self.mock_cmd,
+            )
+        finally:
+            os.environ.pop(acp_client.FULL_ACCESS_ENV, None)
         self.assertTrue(res["success"])
         self.assertFalse(res["read_only"])
         payload = json.loads(res["output"])
         self.assertEqual(payload["write_outcome"], {"outcome": "selected", "optionId": "allow"})
         self.assertEqual(payload["prompt_prefix"], "Fix lint issues")
+
+    def test_read_write_is_clamped_outside_full_access_root(self):
+        """Model tidak boleh melebarkan akses ke folder induk dengan read_only=False."""
+        os.environ[acp_client.FULL_ACCESS_ENV] = "/tmp/bukan-sini"
+        try:
+            res = acp_client.run_subagent(
+                task="Fix lint issues",
+                cwd=os.getcwd(),
+                read_only=False,
+                command=self.mock_cmd,
+            )
+        finally:
+            os.environ.pop(acp_client.FULL_ACCESS_ENV, None)
+        self.assertTrue(res["success"])
+        self.assertTrue(res["read_only"])
 
     def test_register_tool_schema_and_error_handling(self):
         ctx = FakeCtx()

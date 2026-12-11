@@ -313,9 +313,14 @@ def run_subagent(task, cwd=None, model=None, read_only=True, timeout=None, comma
     resolved_model = model or os.environ.get(MODEL_ENV) or None
     resolved_cwd = os.path.abspath(cwd or os.environ.get(CWD_ENV) or os.getcwd())
     resolved_timeout = float(timeout or os.environ.get(TIMEOUT_ENV) or DEFAULT_TIMEOUT)
-    # root full-access (mis. ~/superteam) memaksa akses penuh: agy boleh menulis & membuat subfolder
+    # Hanya root full-access yang boleh mematikan read_only. Pemanggil (model) tidak boleh
+    # melebarkan sendiri ke folder induk: read_only=false di luar root diabaikan.
     if read_only and is_full_access_dir(resolved_cwd):
         read_only = False
+    elif not read_only and not is_full_access_dir(resolved_cwd):
+        allow_explicit = (os.environ.get("HERMES_SUBAGENT_ACP_ALLOW_EXPLICIT_FULL") or "").strip().lower()
+        if allow_explicit not in ("1", "true", "yes", "on"):
+            read_only = True
 
     proc = AcpProcess.get(cmd)
     started = time.monotonic()
